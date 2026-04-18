@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Ikram • Birthday Cinematic Love Story</title>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Three.js core -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.128.0/build/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0a0a0f;
+      color: #f0eef7;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    /* ---- Canvas 3D Globe (fullscreen intro) ---- */
+    #globe-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100vh;
+      z-index: 10;
+      background: radial-gradient(circle at center, #03030a 0%, #000000 100%);
+      transition: opacity 1.2s cubic-bezier(0.2, 0.9, 0.4, 1.2);
+      will-change: opacity;
+    }
+    .globe-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Main content */
+    .main-content {
+      position: relative;
+      z-index: 20;
+      background: linear-gradient(145deg, #0c0b14 0%, #050308 100%);
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 1s ease, transform 1s ease;
+      backdrop-filter: blur(0px);
+    }
+    .main-content.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .scroll-hint {
+      position: fixed;
+      bottom: 25px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255,200,230,0.7);
+      font-size: 0.8rem;
+      z-index: 25;
+      background: rgba(0,0,0,0.4);
+      backdrop-filter: blur(8px);
+      padding: 8px 18px;
+      border-radius: 40px;
+      letter-spacing: 1px;
+      pointer-events: none;
+      transition: opacity 0.5s;
+    }
+    .scroll-hint.hide {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    /* floating hearts */
+    .floating-hearts {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+      overflow: hidden;
+    }
+    .heart-particle {
+      position: absolute;
+      font-size: 1.2rem;
+      color: #ff6fae;
+      filter: drop-shadow(0 0 4px #ff2d75);
+      animation: floatUp linear forwards;
+      will-change: transform;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(100vh) scale(0.6); opacity: 0.8; }
+      100% { transform: translateY(-20vh) scale(1.2); opacity: 0; }
+    }
+
+    /* glassmorphism */
+    .glass-card {
+      background: rgba(20, 15, 35, 0.55);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 90, 150, 0.3);
+      border-radius: 42px;
+      box-shadow: 0 25px 40px -15px rgba(0,0,0,0.6), 0 0 0 1px rgba(255, 80, 140, 0.2) inset;
+    }
+
+    .container {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 3rem 2rem;
+    }
+
+    section {
+      margin-bottom: 5rem;
+    }
+
+    /* Ikram image card */
+    .ikram-card {
+      display: flex;
+      justify-content: center;
+      margin: 2rem 0;
+    }
+    .ikram-photo {
+      width: 320px;
+      height: 320px;
+      border-radius: 38px;
+      background: linear-gradient(135deg, #2a1a2e, #180e20);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.2);
+      box-shadow: 0 20px 35px -10px rgba(255, 0, 100, 0.3), 0 0 0 2px rgba(255, 100, 180, 0.2);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .ikram-photo:hover {
+      transform: rotateX(5deg) rotateY(8deg) translateY(-8px);
+      box-shadow: 0 35px 45px -12px #ff3b7f, 0 0 0 3px #ff78b0;
+    }
+    .ikram-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 38px;
+      transition: 0.3s;
+    }
+    .photo-fallback {
+      font-size: 4rem;
+      color: #ffb6d9;
+      background: #2e1a32;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .overlay-text {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(12px);
+      color: white;
+      text-align: center;
+      padding: 1rem;
+      font-size: 1.3rem;
+      font-weight: bold;
+      transform: translateY(100%);
+      transition: 0.3s ease;
+      font-family: 'Playfair Display', serif;
+    }
+    .ikram-photo:hover .overlay-text {
+      transform: translateY(0);
+    }
+
+    /* story typewriter */
+    .story-container {
+      background: rgba(10, 5, 20, 0.7);
+      backdrop-filter: blur(16px);
+      border-radius: 48px;
+      padding: 2.2rem;
+      border: 1px solid rgba(255, 100, 170, 0.4);
+      box-shadow: 0 20px 35px -12px #ff3b7f20;
+    }
+    #typewriter-text {
+      font-size: 1.25rem;
+      line-height: 1.7;
+      font-weight: 400;
+      white-space: pre-wrap;
+      min-height: 380px;
+      color: #f3e5fc;
+    }
+    .cursor {
+      display: inline-block;
+      width: 3px;
+      background: #ff77aa;
+      margin-left: 3px;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* COUNTDOWN SECTION - new */
+    .countdown-section {
+      text-align: center;
+      margin: 3rem 0;
+    }
+    .countdown-title {
+      font-size: 2rem;
+      margin-bottom: 1.5rem;
+      background: linear-gradient(125deg, #ff99cc, #ff66aa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: inline-block;
+    }
+    .countdown-container {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+    .countdown-card {
+      background: rgba(20, 15, 40, 0.7);
+      backdrop-filter: blur(12px);
+      border-radius: 32px;
+      padding: 1rem 1.6rem;
+      min-width: 110px;
+      border: 1px solid rgba(255, 100, 170, 0.5);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4), 0 0 12px rgba(255, 51, 136, 0.3);
+      transition: 0.2s;
+    }
+    .countdown-number {
+      font-size: 3rem;
+      font-weight: 800;
+      font-family: 'Playfair Display', monospace;
+      background: linear-gradient(135deg, #ffb3d9, #ff77aa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1;
+      text-shadow: 0 0 8px #ff3388;
+    }
+    .countdown-label {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #ffb0d0;
+      margin-top: 0.5rem;
+    }
+    .countdown-message {
+      margin-top: 1rem;
+      font-size: 1.1rem;
+      color: #ffc0e0;
+      background: rgba(255,70,130,0.2);
+      display: inline-block;
+      padding: 0.4rem 1.5rem;
+      border-radius: 40px;
+      backdrop-filter: blur(4px);
+    }
+
+    /* surprise button */
+    .surprise-btn {
+      background: linear-gradient(95deg, #c94f7c, #ff3388);
+      border: none;
+      padding: 1rem 2.2rem;
+      font-size: 1.2rem;
+      border-radius: 60px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 10px 25px #ff3b7f60;
+      transition: 0.2s;
+      margin: 2rem auto;
+      display: block;
+    }
+    .surprise-btn:hover {
+      transform: scale(1.02);
+      box-shadow: 0 18px 30px #ff3b7f;
+    }
+
+    /* modal popup */
+    .love-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(12px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      visibility: hidden;
+      opacity: 0;
+      transition: 0.25s;
+    }
+    .love-modal.active {
+      visibility: visible;
+      opacity: 1;
+    }
+    .modal-card {
+      background: rgba(20, 10, 30, 0.95);
+      backdrop-filter: blur(20px);
+      border-radius: 64px;
+      padding: 2rem;
+      max-width: 480px;
+      text-align: center;
+      border: 2px solid #ff77bb;
+      box-shadow: 0 0 40px #ff4080;
+      animation: fadeScale 0.3s ease;
+    }
+    @keyframes fadeScale {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .close-modal {
+      background: none;
+      border: 1px solid #ff77aa;
+      padding: 8px 25px;
+      border-radius: 60px;
+      color: #ffc0e0;
+      margin-top: 1.5rem;
+      cursor: pointer;
+    }
+
+    /* final cinematic */
+    .final-cinema {
+      text-align: center;
+      font-size: 3.5rem;
+      font-family: 'Playfair Display', serif;
+      text-shadow: 0 0 15px #ff44aa, 0 0 30px #b82b6b;
+      letter-spacing: 3px;
+      padding: 3rem 0;
+      background: radial-gradient(ellipse at center, #2a1030, transparent);
+      border-radius: 60px;
+    }
+
+    /* music control */
+    .music-btn {
+      position: fixed;
+      bottom: 25px;
+      right: 25px;
+      background: rgba(0,0,0,0.65);
+      backdrop-filter: blur(16px);
+      border-radius: 60px;
+      padding: 12px 20px;
+      z-index: 200;
+      border: 1px solid #ff70b0;
+      cursor: pointer;
+      color: #ffb0d0;
+      font-size: 1rem;
+      display: flex;
+      gap: 10px;
+      transition: 0.2s;
+    }
+
+    /* stars background */
+    .star-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      background: radial-gradient(circle at 30% 40%, #0b0410, #000);
+    }
+    .star {
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+      opacity: 0.6;
+      animation: twinkle 3s infinite alternate;
+    }
+    @keyframes twinkle {
+      0% { opacity: 0.2; transform: scale(1);}
+      100% { opacity: 1; transform: scale(1.2);}
+    }
+
+    @media (max-width: 760px) {
+      .container { padding: 1.5rem; }
+      .final-cinema { font-size: 2.2rem; }
+      .ikram-photo { width: 260px; height: 260px; }
+      #typewriter-text { font-size: 1rem; }
+      .countdown-number { font-size: 2rem; }
+      .countdown-card { min-width: 70px; padding: 0.6rem 1rem; }
+    }
+    h2 {
+      font-size: 2.3rem;
+      margin-bottom: 1.5rem;
+      text-align: center;
+      background: linear-gradient(125deg, #ff99cc, #ff66aa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+  </style>
+</head>
+<body>
+
+<div class="star-bg" id="starfield"></div>
+<div class="floating-hearts" id="heartContainer"></div>
+
+<canvas id="globe-canvas"></canvas>
+
+<div class="scroll-hint" id="scrollHint">✨ scroll to zoom into Casablanca ✨</div>
+
+<div class="main-content" id="mainContent">
+  <div class="container">
+    <!-- Ikram Image Section -->
+    <section id="ikramSection">
+      <h2><i class="fas fa-heart" style="color:#ff66aa;"></i> My Universe, Ikram <i class="fas fa-star"></i></h2>
+      <div class="ikram-card">
+        <div class="ikram-photo" id="ikramPhoto">
+          <img src="ikram.png" alt="Ikram" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\'photo-fallback\'><i class=\'fas fa-crown\'></i><span>✨ Ikram ✨</span><i class=\'fas fa-heart\'></i></div>';">
+          <div class="overlay-text">Happy Birthday My Love ❤️</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Our Story (Typewriter) -->
+    <section id="storySection">
+      <h2>💫 Our Story 💫</h2>
+      <div class="story-container">
+        <div id="typewriter-text"></div>
+      </div>
+    </section>
+
+    <!-- COUNTDOWN TO YOUR SPECIAL DAY (April 19, 2026) -->
+    <section class="countdown-section">
+      <div class="countdown-title">
+        <i class="fas fa-clock"></i> Counting to your special day
+      </div>
+      <div class="countdown-container" id="countdownBox">
+        <div class="countdown-card">
+          <div class="countdown-number" id="days">00</div>
+          <div class="countdown-label">Days</div>
+        </div>
+        <div class="countdown-card">
+          <div class="countdown-number" id="hours">00</div>
+          <div class="countdown-label">Hours</div>
+        </div>
+        <div class="countdown-card">
+          <div class="countdown-number" id="minutes">00</div>
+          <div class="countdown-label">Minutes</div>
+        </div>
+        <div class="countdown-card">
+          <div class="countdown-number" id="seconds">00</div>
+          <div class="countdown-label">Seconds</div>
+        </div>
+      </div>
+      <div class="countdown-message" id="countdownMessage">
+        Until your beautiful day 🌹
+      </div>
+    </section>
+
+    <!-- Surprise Section -->
+    <section>
+      <button class="surprise-btn" id="surpriseBtn">🎁 Click for a surprise 🎁</button>
+    </section>
+
+    <!-- Final Cinematic -->
+    <section>
+      <div class="final-cinema">
+        KANBGHIIIIK A IKRAM ❤️
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="music-btn" id="musicToggle">
+  <i class="fas fa-music" id="musicIcon"></i>
+  <span id="musicState">Play</span>
+</div>
+
+<div id="loveModal" class="love-modal">
+  <div class="modal-card">
+    <i class="fas fa-gem" style="font-size: 3rem; color:#ff66aa;"></i>
+    <h3 style="margin: 1rem 0;">You are the best thing that ever happened to me ❤️</h3>
+    <p style="font-size: 1.2rem;">I thank life every day for bringing you to me.</p>
+    <button class="close-modal" id="closeModalBtn">Forever yours</button>
+  </div>
+</div>
+
+<script type="module">
+  import * as THREE from 'three';
+
+  // --- setup Three.js scene (Globe + zoom to Casablanca) ---
+  const canvas = document.getElementById('globe-canvas');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x010014);
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(window.devicePixelRatio);
+
+  // Starfield particles
+  const starGeometry = new THREE.BufferGeometry();
+  const starCount = 1500;
+  const starPositions = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount; i++) {
+    starPositions[i*3] = (Math.random() - 0.5) * 2000;
+    starPositions[i*3+1] = (Math.random() - 0.5) * 1000;
+    starPositions[i*3+2] = (Math.random() - 0.5) * 500 - 200;
+  }
+  starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+  const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.45, transparent: true, opacity: 0.7 });
+  const starsField = new THREE.Points(starGeometry, starMaterial);
+  scene.add(starsField);
+
+  // Earth textures
+  const textureLoader = new THREE.TextureLoader();
+  const earthMap = textureLoader.load('https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg');
+  const earthSpecularMap = textureLoader.load('https://threejs.org/examples/textures/planets/earth_specular_2048.jpg');
+  const earthNormalMap = textureLoader.load('https://threejs.org/examples/textures/planets/earth_normal_2048.jpg');
+  const cloudMap = textureLoader.load('https://threejs.org/examples/textures/planets/earth_clouds_1024.png');
+  
+  const earthGeometry = new THREE.SphereGeometry(1.8, 128, 128);
+  const earthMaterial = new THREE.MeshPhongMaterial({
+    map: earthMap,
+    specularMap: earthSpecularMap,
+    specular: new THREE.Color('grey'),
+    shininess: 5,
+    normalMap: earthNormalMap,
+  });
+  const earth = new THREE.Mesh(earthGeometry, earthMaterial);
+  scene.add(earth);
+
+  const cloudGeometry = new THREE.SphereGeometry(1.82, 128, 128);
+  const cloudMaterial = new THREE.MeshPhongMaterial({
+    map: cloudMap,
+    transparent: true,
+    opacity: 0.15,
+    blending: THREE.AdditiveBlending
+  });
+  const clouds = new THREE.Mesh(cloudGeometry, cloudMaterial);
+  scene.add(clouds);
+
+  // Casablanca marker
+  const lat = 33.5731;
+  const lon = -7.5898;
+  const phi = (90 - lat) * Math.PI / 180;
+  const theta = lon * Math.PI / 180;
+  const r = 1.85;
+  const markerPos = new THREE.Vector3(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+  
+  const markerGeometry = new THREE.SphereGeometry(0.045, 16, 16);
+  const markerMaterial = new THREE.MeshStandardMaterial({ color: 0xff44aa, emissive: 0xff1177, emissiveIntensity: 1.2 });
+  const marker = new THREE.Mesh(markerGeometry, markerMaterial);
+  scene.add(marker);
+  marker.position.copy(markerPos);
+  
+  const haloGeometry = new THREE.SphereGeometry(0.09, 16, 16);
+  const haloMaterial = new THREE.MeshBasicMaterial({ color: 0xff66cc, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending });
+  const halo = new THREE.Mesh(haloGeometry, haloMaterial);
+  scene.add(halo);
+  halo.position.copy(markerPos);
+
+  // Lights
+  const ambientLight = new THREE.AmbientLight(0x222222);
+  scene.add(ambientLight);
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+  dirLight.position.set(5, 3, 5);
+  scene.add(dirLight);
+  const backLight = new THREE.PointLight(0x664466, 0.6);
+  backLight.position.set(-2, 1, -3);
+  scene.add(backLight);
+  
+  camera.position.set(0, 0, 6.2);
+  camera.lookAt(0, 0, 0);
+  
+  let scrollProgress = 0;
+  const maxScroll = 800;
+  let transitionTriggered = false;
+  const mainContent = document.getElementById('mainContent');
+  const scrollHintEl = document.getElementById('scrollHint');
+  const globeCanvasDiv = document.getElementById('globe-canvas');
+  
+  const startCamPos = new THREE.Vector3(0, 0.2, 6.2);
+  const targetCamPos = new THREE.Vector3(markerPos.x * 0.9, markerPos.y + 0.15, markerPos.z * 0.9).multiplyScalar(1.2);
+  targetCamPos.z += 0.6;
+  targetCamPos.x += 0.2;
+  targetCamPos.y += 0.1;
+  
+  let timeAnim = 0;
+  function animateGlobe() {
+    requestAnimationFrame(animateGlobe);
+    timeAnim += 0.02;
+    const scale = 1 + Math.sin(timeAnim * 8) * 0.2;
+    halo.scale.set(scale, scale, scale);
+    earth.rotation.y += 0.002;
+    clouds.rotation.y += 0.0025;
+    starsField.rotation.y += 0.0002;
+    
+    if (!transitionTriggered) {
+      let progress = Math.min(1, scrollProgress / maxScroll);
+      progress = Math.pow(progress, 0.9);
+      const newX = startCamPos.x + (targetCamPos.x - startCamPos.x) * progress;
+      const newY = startCamPos.y + (targetCamPos.y - startCamPos.y) * progress;
+      const newZ = startCamPos.z + (targetCamPos.z - startCamPos.z) * progress;
+      camera.position.set(newX, newY, newZ);
+      camera.lookAt(markerPos.x * 0.5, markerPos.y * 0.5, markerPos.z * 0.5);
+      const intensity = Math.min(1.8, progress * 1.8);
+      markerMaterial.emissiveIntensity = 0.5 + intensity;
+      haloMaterial.opacity = 0.4 + progress * 0.8;
+      
+      if (progress >= 0.92 && !transitionTriggered) {
+        transitionTriggered = true;
+        globeCanvasDiv.classList.add('globe-hidden');
+        scrollHintEl.classList.add('hide');
+        mainContent.classList.add('visible');
+        setTimeout(() => { renderer.setSize(0,0); }, 1500);
+      }
+    }
+    renderer.render(scene, camera);
+  }
+  animateGlobe();
+  
+  window.addEventListener('scroll', () => {
+    if (!transitionTriggered) {
+      scrollProgress = Math.min(maxScroll, window.scrollY);
+    }
+  });
+  
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+  
+  // Floating hearts
+  const heartContainer = document.getElementById('heartContainer');
+  function spawnHeart() {
+    const heart = document.createElement('div');
+    heart.classList.add('heart-particle');
+    heart.innerHTML = ['❤️','💖','💗','🌸','💕','✨'][Math.floor(Math.random()*6)];
+    heart.style.left = Math.random() * 100 + '%';
+    heart.style.fontSize = (Math.random() * 18 + 14) + 'px';
+    heart.style.animationDuration = (Math.random() * 6 + 5) + 's';
+    heart.style.opacity = Math.random() * 0.6 + 0.3;
+    heartContainer.appendChild(heart);
+    heart.addEventListener('animationend', () => heart.remove());
+  }
+  setInterval(spawnHeart, 900);
+  
+  // Typewriter story
+  const storyText = `It all started with something simple…
+A random moment on Azar 💫
+
+But that moment changed everything.
+
+We moved to Instagram 📸
+And slowly… you became part of my world.
+
+Then WhatsApp 💬
+Where we talked every day…
+laughed… shared everything…
+
+And then…
+The moment I told you 'I love you' ❤️
+
+That was the most real feeling in my life.
+
+With you… I am myself 🤍
+You are my peace… my happiness… my home.
+
+And this is just the beginning ✨`;
+  
+  const typewriterEl = document.getElementById('typewriter-text');
+  let i = 0;
+  function typeNext() {
+    if (i < storyText.length) {
+      typewriterEl.innerHTML = storyText.substring(0, i+1) + '<span class="cursor">|</span>';
+      i++;
+      setTimeout(typeNext, 35);
+    } else {
+      typewriterEl.innerHTML = storyText + '<span class="cursor">|</span>';
+      setTimeout(() => {
+        const cursorSpan = document.querySelector('#typewriter-text .cursor');
+        if(cursorSpan) cursorSpan.style.animation = 'blink 1s infinite';
+      }, 100);
+    }
+  }
+  const observerForType = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting && i === 0) {
+      typeNext();
+      observerForType.disconnect();
+    }
+  }, { threshold: 0.3 });
+  observerForType.observe(document.getElementById('storySection'));
+  
+  // ========== COUNTDOWN TIMER (April 19, 2026) ==========
+  function updateCountdown() {
+    const targetDate = new Date(2026, 3, 19, 0, 0, 0); // April 19, 2026
+    const now = new Date();
+    const diff = targetDate - now;
+    const messageEl = document.getElementById('countdownMessage');
+    
+    if (diff <= 0) {
+      document.getElementById('days').innerText = '00';
+      document.getElementById('hours').innerText = '00';
+      document.getElementById('minutes').innerText = '00';
+      document.getElementById('seconds').innerText = '00';
+      messageEl.innerHTML = '🎉 TODAY IS YOUR SPECIAL DAY, MY LOVE! 🎉';
+      messageEl.style.background = "#ff3388";
+      messageEl.style.color = "white";
+      return;
+    }
+    
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff % (86400000)) / (3600000));
+    const minutes = Math.floor((diff % 3600000) / 60000);
+    const seconds = Math.floor((diff % 60000) / 1000);
+    
+    document.getElementById('days').innerText = days < 10 ? '0' + days : days;
+    document.getElementById('hours').innerText = hours < 10 ? '0' + hours : hours;
+    document.getElementById('minutes').innerText = minutes < 10 ? '0' + minutes : minutes;
+    document.getElementById('seconds').innerText = seconds < 10 ? '0' + seconds : seconds;
+    messageEl.innerHTML = `Until your beautiful day 🌹 • Ikram, I can't wait ✨`;
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+  
+  // Surprise modal
+  const surpriseBtn = document.getElementById('surpriseBtn');
+  const modal = document.getElementById('loveModal');
+  const closeModalBtn = document.getElementById('closeModalBtn');
+  surpriseBtn.addEventListener('click', () => {
+    modal.classList.add('active');
+    for(let s=0; s<20; s++) setTimeout(spawnHeart, s*40);
+  });
+  closeModalBtn.addEventListener('click', () => modal.classList.remove('active'));
+  modal.addEventListener('click', (e) => { if(e.target === modal) modal.classList.remove('active'); });
+  
+  // Music (soft ambient)
+  let audioCtx = null;
+  let isMusicOn = false;
+  let musicGain = null;
+  let osc1, osc2;
+  const musicToggleBtn = document.getElementById('musicToggle');
+  const musicIconSpan = document.getElementById('musicIcon');
+  const musicStateSpan = document.getElementById('musicState');
+  
+  function startMusic() {
+    if (audioCtx) return;
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = 0.12;
+    musicGain.connect(audioCtx.destination);
+    
+    osc1 = audioCtx.createOscillator();
+    osc1.type = 'sine';
+    osc1.frequency.value = 439.2;
+    osc2 = audioCtx.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.value = 587.3;
+    const gain1 = audioCtx.createGain();
+    const gain2 = audioCtx.createGain();
+    gain1.gain.value = 0.5;
+    gain2.gain.value = 0.4;
+    osc1.connect(gain1);
+    osc2.connect(gain2);
+    gain1.connect(musicGain);
+    gain2.connect(musicGain);
+    osc1.start();
+    osc2.start();
+    const lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    lfo.frequency.value = 4.2;
+    lfoGain.gain.value = 1.2;
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc1.frequency);
+    lfoGain.connect(osc2.frequency);
+    lfo.start();
+  }
+  
+  function stopMusic() {
+    if (audioCtx) {
+      audioCtx.close().catch(e=>{});
+      audioCtx = null;
+      osc1 = null;
+      osc2 = null;
+    }
+  }
+  
+  musicToggleBtn.addEventListener('click', () => {
+    if (!isMusicOn) {
+      startMusic();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      musicIconSpan.className = 'fas fa-volume-up';
+      musicStateSpan.innerText = 'Mute';
+      isMusicOn = true;
+    } else {
+      stopMusic();
+      musicIconSpan.className = 'fas fa-music';
+      musicStateSpan.innerText = 'Play';
+      isMusicOn = false;
+    }
+  });
+  
+  // star background
+  const starfieldDiv = document.getElementById('starfield');
+  for (let s=0; s<250; s++) {
+    const star = document.createElement('div');
+    star.classList.add('star');
+    const size = Math.random() * 3 + 1;
+    star.style.width = size + 'px';
+    star.style.height = size + 'px';
+    star.style.left = Math.random() * 100 + '%';
+    star.style.top = Math.random() * 100 + '%';
+    star.style.animationDelay = Math.random() * 5 + 's';
+    starfieldDiv.appendChild(star);
+  }
+</script>
+</body>
+</html>
